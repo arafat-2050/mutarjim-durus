@@ -6,7 +6,7 @@ import { LANGS } from '../public/langs.js';
 const STT = '@cf/openai/whisper-large-v3-turbo';
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const NO_WHISPER = ['ku', 'ckb', 'ti'];           // languages Whisper has no code for
-const MAX_LANGS = 10, KEEP_DAYS = 7, MAX_PEOPLE = 500, MAX_TEXT = 5000;
+const MAX_LANGS = 20, KEEP_DAYS = 7, MAX_PEOPLE = 500, MAX_TEXT = 5000;
 // Phrases Whisper invents on silence or noise. SOFT ones are also real words, so only lessons drop them.
 const GHOST = /^(ترجمة نانسي قنقر|اشتركوا في القناة|شكرا للمشاهدة|شكرًا للمشاهدة|thanks? (you )?for watching!?|untertitel (der|von|im) .*|продолжение следует.*|субтитры .*|subtítulos .*|sous-titres .*)[.!… ]*$/i;
 const SOFT = /^(thank you|vielen dank|you)[.!… ]*$/i;
@@ -198,9 +198,11 @@ export class Room extends DurableObject {
       const n = (this.sql.exec('SELECT max(n) m FROM lines').one().m || 0) + 1;
       this.sql.exec('INSERT INTO lines(n,text,tr,cid) VALUES(?,?,?,?)', n, text, '{}', cid || null);
       this.cast({ t: 'line', n, text });
+      const now = Date.now(); this.flowing = now - (this.lastLine || 0) < 15e3; this.lastLine = now;
       await this.touch();
     }
     if (cid) this.send(ws, { t: 'ack', cid });
+    if (this.flowing) return this.plan();
     const w = this.work(); if (!bg) await w; else this.ctx.waitUntil(w);
   }
 
@@ -211,15 +213,27 @@ export class Room extends DurableObject {
     this.cast({ t: 'err', code: quota ? 'quota' : where }, a => a.host || quota);
   }
 
+  // While someone speaks without a break, sentences are gathered: up to 3, or a few seconds. One request then
+  // carries them all, which saves a large part of the daily allowance.
+  plan() {
+    if (this.busy || this.timer || !this.meta) return;
+    const langs = this.langs(), open = this.rows(16).filter(r => r.tries < 3 && langs.some(l => !r.tr[l])).length;
+    if (!open) return;
+    if (open >= 3) { this.ctx.waitUntil(this.work()); return; }
+    this.timer = setTimeout(() => { this.timer = null; this.ctx.waitUntil(this.work()); }, langs.length > 3 ? 8000 : 5000);
+  }
+
   async work() {                                        // translate whatever recent lines still lack
     if (this.busy) return;
-    this.busy = true;
+    clearTimeout(this.timer); this.timer = null; this.busy = true; let first = true;
     try {
       while (this.meta && Date.now() > this.pausedUntil) {
         const langs = this.langs(), all = this.rows(16);
         const lack = r => langs.filter(l => !r.tr[l]);
         const todo = all.filter(r => r.tries < 3 && lack(r).length).slice(0, 4);
         if (!todo.length) break;
+        if (!first && todo.length < 3 && !todo.some(r => r.tries)) { this.busy = false; this.plan(); break; }
+        first = false;
         const need = langs.filter(l => todo.some(r => !r.tr[l])), groups = [];
         for (let i = 0; i < need.length; i += 4) groups.push(need.slice(i, i + 4));
         const before = all.slice(0, all.indexOf(todo[0])).slice(-2).map(r => r.text);
