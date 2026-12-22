@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مترجم الدروس المباشر</title>
+<meta name="description" content="يتكلم المتحدث بلغته، ويقرأ كل حاضر الكلام مترجمًا بلغته على هاتفه. بلا حساب.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#0a7375"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مترجم الدروس">
+<style>
+@font-face{font-family:"Readex Pro";src:url(/font-arabic.woff2);font-weight:160 700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Readex Pro";src:url(/font-latin.woff2);font-weight:160 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Readex Pro";src:url(/font-latin-ext.woff2);font-weight:160 700;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a2426);--ink:light-dark(#0d2b2d,#eaf6f5);--soft:light-dark(#e2f2f0,#123739);--dim:light-dark(#47686a,#a3c4c3);--line:light-dark(#b9d9d6,#2a5557);--tile:light-dark(#0a7375,#0c5759);--red:light-dark(#c93423,#ff7a68);--redbg:#c93423}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,6vw,46px);line-height:1.2;font-weight:700}h2{font-size:22px;line-height:1.3;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit;min-height:46px;border-radius:10px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);padding:9px 12px}
+button{border:0;padding:9px 18px;background:var(--soft);cursor:pointer;font-weight:500}
+button.main{background:var(--tile);color:#fff;font-weight:600}button.danger{color:var(--red)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--dim)}.err{color:var(--red);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#home{min-height:100%}
+.hero{background:var(--tile);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) max(5vw,16px) 26px}
+.hero>div,.cols,.mine{max-width:1040px;margin-inline:auto}
+.top{display:flex;justify-content:flex-end}.top select{width:auto;background:#fff2;border-color:#fff6;color:#fff;font-size:16px}.top option{color:#0d2b2d}
+.fan{direction:ltr;margin-top:18px}.fan b{display:block;text-align:center;font-size:clamp(34px,9vw,60px);line-height:1.3;font-weight:600}
+.fan svg{display:block;width:100%;height:44px}.fan div{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:clamp(15px,4vw,24px);font-weight:500}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px;padding:28px 16px}
+.cols form,.mine{display:grid;gap:14px;align-content:start}
+#code{font-size:28px;letter-spacing:.12em;text-align:center;direction:ltr;font-weight:600}
+.mine{padding:0 16px 40px}.mine li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.mine ul{list-style:none;margin:0;padding:0}.mine li span{flex:1;overflow-wrap:anywhere}
+</style>
+<main id="home">
+ <div class="hero"><div>
+  <div class="top"><select id="ui" aria-label="Language / اللغة"></select></div>
+  <h1 data-t="title">مترجم الدروس المباشر</h1>
+  <p data-t="sub">يتكلم الشيخ أو المدرّس بلغته، ويقرأ كل حاضر الكلام بلغته هو.</p>
+  <div class="fan" aria-hidden="true"><b lang="ar">السلام</b>
+   <svg viewBox="0 0 100 44" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".75"><path vector-effect="non-scaling-stroke" stroke-width="2" d="M50 2C50 26 10 18 10 42M50 2C50 26 30 18 30 42M50 2V42M50 2C50 26 70 18 70 42M50 2C50 26 90 18 90 42"/></svg>
+   <div><span>Peace</span><span>Frieden</span><span>Мир</span><span>Paz</span><span>Barış</span></div></div>
+ </div></div>
+ <div class="cols">
+  <form id="fjoin"><h2 data-t="join">الانضمام إلى درس</h2>
+   <label><span data-t="codeL">ألصق الكود أو الرابط</span><input id="code" autocomplete="off" placeholder="000000"></label>
+   <label><span data-t="myLang">أقرأ بلغة</span><select id="jlang" class="langs"></select></label>
+   <button class="main" data-t="enter">دخول الدرس</button><p class="err" id="jerr" role="alert"></p></form>
+  <form id="fnew"><h2 data-t="create">إنشاء قناة للتحدث</h2>
+   <label><span data-t="nameL">اسم الدرس</span><input id="title" maxlength="80"></label>
+   <label><span data-t="srcL">المتحدث يتكلم بـ</span><select id="src" class="langs"></select></label>
+   <label id="pinw" hidden><span data-t="pinL"></span><input id="pin" autocomplete="off"></label>
+   <button class="main" data-t="open">إنشاء القناة</button><p class="err" id="nerr" role="alert"></p></form>
+ </div>
+ <section class="mine" id="mine" hidden><h2 data-t="mine">دروسي</h2><ul id="mlist"></ul></section>
+ <footer class="mine note"><p id="inst" data-t="inst"></p><p data-t="priv"></p></footer>
+</main>
+
+<style>
+#room{height:100%;display:flex;flex-direction:column}
+.bar{background:var(--tile);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;gap:10px;align-items:center}
+.bar button{background:#fff2;color:#fff;padding:9px 14px}.bar div{flex:1}.bar strong{display:block;font-size:17px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar small{font-size:13px}
+.tools{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools select{width:auto;flex:1 1 130px}.tools button{padding:9px 13px}
+#scroll{flex:1;overflow-y:auto;padding:16px;overscroll-behavior:contain}
+#lines{max-width:760px;margin:auto;font-size:calc(20px*var(--z,1))}
+.ln{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;line-height:1.7}.ln small{display:block;font-size:.72em;color:var(--dim);line-height:1.6}.ln.wait p{color:var(--dim)}
+.ln:last-child{border:0}#live{max-width:760px;margin:auto;color:var(--dim);font-size:calc(20px*var(--z,1));overflow-wrap:anywhere}
+.empty{max-width:420px;margin:12vh auto;text-align:center;color:var(--dim)}
+#msg{padding:10px 16px;background:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}#msg span{flex:1 1 200px}
+.dock{border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+#mic{min-height:60px;font-size:19px;background:var(--redbg);color:#fff;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:center}
+#mic.on{background:var(--ink);color:var(--bg)}#mic svg{width:26px;height:26px;flex:none}
+#mic.on svg{animation:p 1.2s infinite alternate}@keyframes p{to{transform:scale(1.25)}}
+.type{display:flex;gap:8px;align-items:end}.type textarea{resize:none;height:64px;flex:1}
+#jump{position:fixed;bottom:22px;inset-inline-start:50%;translate:50% 0;background:var(--redbg);color:#fff}[dir=ltr] #jump{translate:-50% 0}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;width:min(94vw,440px);max-height:92%}dialog::backdrop{background:#04191bcc}
+dialog>div{display:grid;gap:14px}#big{font-size:46px;font-weight:700;letter-spacing:.1em;text-align:center;direction:ltr;line-height:1.2}
+#qr{background:#fff;padding:4px;margin:auto;border-radius:10px;width:224px;height:224px}#qr svg{width:100%;height:100%;display:block}
+#lk{direction:ltr;font-size:14px}#level{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--redbg)}
+</style>
+<main id="room" hidden>
+ <div class="bar"><button id="back" data-t="back">خروج</button><div><strong id="rt"></strong><small id="rs"></small></div><button id="share" data-t="invite">دعوة</button></div>
+ <div class="tools"><select id="rlang" class="langs" aria-label="Language"></select>
+  <button id="orig" aria-pressed="false" data-t="orig">النص الأصلي</button><button id="zo" aria-label="A−">A−</button><button id="zi" aria-label="A+">A+</button><button id="copy" data-t="copy">نسخ الكل</button><button id="set" data-t="set">الإعدادات</button></div>
+ <div id="msg" role="status" hidden><span></span><button></button></div>
+ <div id="scroll"><div id="lines"></div><p id="live" dir="auto"></p></div>
+ <button id="jump" data-t="jump" hidden>آخر الكلام</button>
+ <div class="dock" id="dock" hidden>
+  <button id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg><span></span></button>
+  <div id="level" hidden><i></i></div>
+  <p class="note" id="nomic" data-t="nomic" hidden></p>
+  <div class="type"><textarea id="type" dir="auto"></textarea><button id="send" class="main" data-t="send">إرسال</button></div>
+ </div>
+</main>
+<dialog id="dshare"><div><h2 data-t="invT">ادعُ الحاضرين</h2><p id="big"></p><div id="qr"></div><input id="lk" readonly><div class="row"><button class="main" id="cl" data-t="cpLink">نسخ الرابط</button><button id="cc" data-t="cpCode">نسخ الكود</button><button class="x" data-t="close">إغلاق</button></div><p class="note" data-t="invN"></p></div></dialog>
+<dialog id="dset"><div><h2 data-t="set">الإعدادات</h2><label id="modew"><span data-t="micM"></span><select id="mode"><option value="server" data-t="mA"></option><option value="browser" data-t="mB"></option></select></label><p class="note" data-t="mN"></p><div class="row"><button class="main x" data-t="done">تم</button><button class="danger" id="del" data-t="del">حذف</button></div></div></dialog>
+<dialog id="dask"><div><p id="askT"></p><div class="row"><button class="main" id="askY" data-t="yes">نعم</button><button class="x" data-t="no">لا</button></div></div></dialog>
+
+<script src="/qrcode.js"></script>
+<script type="module" src="/app.js"></script>
+</body></html>
