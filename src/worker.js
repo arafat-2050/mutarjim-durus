@@ -7,8 +7,9 @@ const STT = '@cf/openai/whisper-large-v3-turbo';
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const NO_WHISPER = ['ku', 'ckb', 'ti'];           // languages Whisper has no code for
 const MAX_LANGS = 10, KEEP_DAYS = 7, MAX_PEOPLE = 500, MAX_TEXT = 5000;
-// Phrases Whisper invents on silence or noise
-const GHOST = /^(ترجمة نانسي قنقر|اشتركوا في القناة|شكرا للمشاهدة|شكرًا للمشاهدة|thanks? (you )?for watching!?|thank you\.?|untertitel.*|vielen dank\.?|продолжение следует.*|субтитры.*|subtítulos.*|sous-titres.*|you)[.!… ]*$/i;
+// Phrases Whisper invents on silence or noise. SOFT ones are also real words, so only lessons drop them.
+const GHOST = /^(ترجمة نانسي قنقر|اشتركوا في القناة|شكرا للمشاهدة|شكرًا للمشاهدة|thanks? (you )?for watching!?|untertitel (der|von|im) .*|продолжение следует.*|субтитры .*|subtítulos .*|sous-titres .*)[.!… ]*$/i;
+const SOFT = /^(thank you|vielen dank|you)[.!… ]*$/i;
 const isLang = l => typeof l === 'string' && Object.hasOwn(LANGS, l);
 const isQuota = e => /neuron|4006|daily|allocation|quota/i.test(String(e?.message || e));
 
@@ -21,6 +22,7 @@ async function listen(env, buf, lang, last) {            // one WAV clip to text
 async function ask(env, system, user, second) {          // one question to the translation model
   const r = await env.AI.run(MODELS[second ? 1 : 0], { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], temperature: 0.2,
     ...(second ? { max_tokens: 6000 } : { max_completion_tokens: 6000, chat_template_kwargs: { enable_thinking: false } }) });
+  if (r?.choices?.[0]?.finish_reason === 'length') throw new Error('cut short');
   const t = r?.choices?.[0]?.message?.content ?? r?.response ?? '';
   return typeof t === 'string' ? t : JSON.stringify(t);
 }
@@ -35,7 +37,7 @@ Reply in exactly this form: the first line is LANG= and the two-letter code of t
   let err;
   for (const second of [false, true]) {
     try {
-      const out = (await ask(env, system, text, second)).trim(), m = out.match(/^\W*LANG\s*=\s*([a-z]{2,3})\W*?(?:\n|$)/i), x = (m ? out.slice(m[0].length) : out).trim();
+      const out = (await ask(env, system, text, second)).trim(), m = out.match(/^[^\p{L}]*LANG\s*=\s*([a-z]{2,3})(?!\p{L})[ \t*`]*\n?/iu), x = (m ? out.slice(m[0].length) : out).trim();
       const src = known ? from : m?.[1].toLowerCase();
       if (x && (!pair || from.includes(src))) return { from: isLang(src) ? src : null, x };
     } catch (e) { if (isQuota(e)) throw e; err = e; }
@@ -47,7 +49,9 @@ const json = (o, status = 200) => Response.json(o, { status });
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
+    const ip = req.headers.get('cf-connecting-ip') || 'x', often = async l => !!l && !(await l.limit({ key: ip })).success;
     if (p === '/api/new' && req.method === 'POST') {
+      if (await often(env.LIMIT_NEW)) return json({ error: 'often' }, 429);
       if (req.headers.get('origin') && req.headers.get('origin') !== url.origin) return json({ error: 'origin' }, 403);
       const b = await req.json().catch(() => ({}));
       if (env.SPEAKER_CODE && b.pin !== env.SPEAKER_CODE) return json({ error: 'pin' }, 403);
@@ -61,7 +65,7 @@ export default {
     }
     if ((p === '/api/text' || p === '/api/talk') && req.method === 'POST') {
       if (req.headers.get('origin') !== url.origin) return json({ error: 'origin' }, 403);
-      if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'x' })).success) return json({ error: 'often' }, 429);
+      if (await often(env.LIMIT)) return json({ error: 'often' }, 429);
       if (Number(req.headers.get('content-length') || 0) > 2e6) return json({ error: 'big' }, 413);
       try {
         if (p === '/api/text') {
@@ -84,6 +88,7 @@ export default {
     if (m) {
       if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'upgrade' }, 426);
       if (req.headers.get('origin') && req.headers.get('origin') !== url.origin) return json({ error: 'origin' }, 403);
+      if (await often(env.LIMIT_WS)) return json({ error: 'often' }, 429);
       return env.ROOM.getByName(m[1]).fetch(req);
     }
     if (p.startsWith('/api/') || p.startsWith('/ws/')) return json({ error: 'not found' }, 404);
@@ -120,10 +125,20 @@ export class Room extends DurableObject {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     if (!this.meta) { server.send('{"t":"none"}'); server.close(4004, 'none'); }
-    else if (this.ctx.getWebSockets().length > MAX_PEOPLE) { server.send('{"t":"full"}'); server.close(4005, 'full'); }
+    else if (this.crowded()) { server.send('{"t":"full"}'); server.close(4005, 'full'); }
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  crowded() {                                           // silent connections make room for people first
+    const all = this.ctx.getWebSockets(); if (all.length <= MAX_PEOPLE) return false;
+    const idle = all.slice(0, -1).filter(w => !w.deserializeAttachment());
+    for (const w of idle) try { w.close(4005, 'idle'); } catch {}
+    return all.length - idle.length > MAX_PEOPLE;
+  }
+  busyMinute() {                                        // at most 60 texts and clips a minute from the speaker
+    const now = Date.now(); this.recent = (this.recent || []).filter(x => now - x < 60e3);
+    if (this.recent.length >= 60) return true; this.recent.push(now); return false;
+  }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch {} }
   cast(o, ok) { const s = JSON.stringify(o); for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && (!ok || ok(a))) try { ws.send(s); } catch {} } }
   who() { return this.ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(Boolean); }
@@ -139,7 +154,7 @@ export class Room extends DurableObject {
     const meta = this.meta; if (!meta) return ws.close(4004, 'none');
     const me = ws.deserializeAttachment();
     if (typeof data !== 'string') {                     // a WAV clip from the speaker's microphone
-      if (me?.host && data.byteLength > 1000 && data.byteLength < 2e6) await this.hear(ws, data);
+      if (me?.host && data.byteLength > 1000 && data.byteLength < 2e6) this.busyMinute() ? this.send(ws, { t: 'err', code: 'slow' }) : await this.hear(ws, data);
       return;
     }
     if (data.length > 20000) return;
@@ -153,13 +168,15 @@ export class Room extends DurableObject {
       await this.work(); return;
     }
     if (!me?.host) return;
-    if (m.t === 'say') await this.line(String(m.text || ''), String(m.cid || '').slice(0, 40), ws);
+    if (m.t === 'say' && this.busyMinute()) { this.send(ws, { t: 'ack', cid: String(m.cid || '').slice(0, 40) }); this.send(ws, { t: 'err', code: 'slow' }); }
+    else if (m.t === 'say') await this.line(String(m.text || ''), String(m.cid || '').slice(0, 40), ws);
     else if (m.t === 'live') this.cast({ t: 'live', text: String(m.text || '').slice(-500) }, a => !a.host);
     else if (m.t === 'retry') { this.pausedUntil = 0; this.sql.exec('UPDATE lines SET tries=0'); await this.work(); }
     else if (m.t === 'delete') await this.wipe();
   }
-  webSocketClose(ws, code) { ws.serializeAttachment(null); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} this.state(); }
-  webSocketError(ws) { ws.serializeAttachment(null); this.state(); }
+  webSocketClose(ws, code) { ws.serializeAttachment(null); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} this.left(); }
+  left() { if (!this.meta) return; this.state(); this.ctx.waitUntil(this.work()); }   // a freed language slot goes to whoever was waiting
+  webSocketError(ws) { ws.serializeAttachment(null); this.left(); }
 
   hear(ws, buf) {                                       // clips are transcribed strictly in order
     if (this.waiting > 12) { this.send(ws, { t: 'err', code: 'slow' }); return; }
@@ -169,7 +186,7 @@ export class Room extends DurableObject {
         const src = this.meta?.src; if (!src) return;
         const last = this.rows(1)[0]?.text.slice(-150);
         const { text } = await listen(this.env, buf, src, last);
-        if (text && text !== last) await this.line(text, '', ws, true);
+        if (text && !SOFT.test(text) && text !== last) await this.line(text, '', ws, true);
       } catch (e) { this.trouble(e, 'stt'); }
       finally { this.waiting--; }
     });
@@ -181,7 +198,7 @@ export class Room extends DurableObject {
       const n = (this.sql.exec('SELECT max(n) m FROM lines').one().m || 0) + 1;
       this.sql.exec('INSERT INTO lines(n,text,tr,cid) VALUES(?,?,?,?)', n, text, '{}', cid || null);
       this.cast({ t: 'line', n, text });
-      if (n % 20 === 1) await this.touch();
+      await this.touch();
     }
     if (cid) this.send(ws, { t: 'ack', cid });
     const w = this.work(); if (!bg) await w; else this.ctx.waitUntil(w);

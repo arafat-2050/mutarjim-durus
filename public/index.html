@@ -71,7 +71,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16p
  </section>
  <div class="cols" data-view="lesson" hidden>
   <form id="fjoin"><h2 data-t="join">الانضمام إلى درس</h2>
-   <label><span data-t="codeL">ألصق الكود أو الرابط</span><input id="code" autocomplete="off" placeholder="000000"></label>
+   <label><span data-t="codeL">ألصق الكود أو الرابط</span><input id="code" inputmode="numeric" autocomplete="off" placeholder="000000"></label>
    <label><span data-t="myLang">أقرأ بلغة</span><select id="jlang" class="langs"></select></label>
    <button class="main" data-t="enter">دخول الدرس</button><p class="err" id="jerr" role="alert"></p></form>
   <form id="fnew"><h2 data-t="create">إنشاء قناة للتحدث</h2>
@@ -104,7 +104,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16p
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;width:min(94vw,440px);max-height:92%}dialog::backdrop{background:#04191bcc}
 dialog>div{display:grid;gap:14px}#big{font-size:46px;font-weight:700;letter-spacing:.1em;text-align:center;direction:ltr;line-height:1.2}
 #qr{background:#fff;padding:4px;margin:auto;border-radius:10px;width:224px;height:224px}#qr svg{width:100%;height:100%;display:block}
-#lk{direction:ltr;font-size:14px}#level,.lv{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}#level i,.lv i{display:block;height:100%;width:0;background:var(--redbg)}
+#lk{direction:ltr;font-size:15px;resize:none;overflow-wrap:anywhere;word-break:break-all}#level,.lv{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}#level i,.lv i{display:block;height:100%;width:0;background:var(--redbg)}
 </style>
 <main id="room" hidden>
  <div class="bar"><button id="back" data-t="back">خروج</button><div><strong id="rt"></strong><small id="rs"></small></div><button id="share" data-t="invite">دعوة</button></div>
@@ -117,10 +117,10 @@ dialog>div{display:grid;gap:14px}#big{font-size:46px;font-weight:700;letter-spac
   <button id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg><span></span></button>
   <div id="level" hidden><i></i></div>
   <p class="note" id="nomic" data-t="nomic" hidden></p>
-  <div class="type"><textarea id="type" dir="auto"></textarea><button id="send" class="main" data-t="send">إرسال</button></div>
+  <div class="type"><textarea id="type" dir="auto" maxlength="4000"></textarea><button id="send" class="main" data-t="send">إرسال</button></div>
  </div>
 </main>
-<dialog id="dshare"><div><h2 data-t="invT">ادعُ الحاضرين</h2><p id="big"></p><div id="qr"></div><input id="lk" readonly><div class="row"><button class="main" id="cl" data-t="cpLink">نسخ الرابط</button><button id="cc" data-t="cpCode">نسخ الكود</button><button class="x" data-t="close">إغلاق</button></div><p class="note" data-t="invN"></p></div></dialog>
+<dialog id="dshare"><div><h2 data-t="invT">ادعُ الحاضرين</h2><p id="big"></p><div id="qr"></div><textarea id="lk" rows="2" readonly></textarea><div class="row"><button class="main" id="cl" data-t="cpLink">نسخ الرابط</button><button id="cc" data-t="cpCode">نسخ الكود</button><button class="x" data-t="close">إغلاق</button></div><p class="note" data-t="invN"></p></div></dialog>
 <dialog id="dset"><div><h2 data-t="set">الإعدادات</h2><label id="modew"><span data-t="micM"></span><select id="mode"><option value="server" data-t="mA"></option><option value="browser" data-t="mB"></option></select></label><p class="note" data-t="mN"></p><div class="row"><button class="main x" data-t="done">تم</button><button class="danger" id="del" data-t="del">حذف</button></div></div></dialog>
 <dialog id="dask"><div><p id="askT"></p><div class="row"><button class="main" id="askY" data-t="yes">نعم</button><button class="x" data-t="no">لا</button></div></div></dialog>
 

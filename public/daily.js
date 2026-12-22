@@ -59,7 +59,7 @@ export function daily({ t, LANGS, store, lang }) {
 
   // ---------- text ----------
   let run = 0, last = null;
-  const count = () => { const n = $('xin').value.length; $('cnt').textContent = n ? n + ' / 5000' : ''; };
+  const count = () => { const n = $('xin').value.length; $('cnt').textContent = n ? n + ' / 5000' : ''; $('cnt').style.color = n > 5000 ? 'var(--red)' : ''; };
   async function go() {
     const text = $('xin').value.trim(), from = $('xa').value, to = $('xb').value; if (!text) return $('xin').focus();
     if (text.length > 5000) return warn('x', 'big'); if (from === to) return warn('x', 'same');
@@ -67,13 +67,14 @@ export function daily({ t, LANGS, store, lang }) {
     let r; try { r = await post('/api/text', JSON.stringify({ text, from, to })); } catch { r = { error: 'nonet' }; }
     if (mine !== run) return; $('xgo').disabled = false;
     if (!r.x) { $('xres').hidden = true; return warn('x', r.error === 'nonet' ? 'nonet' : why(r.error)); }
-    last = { x: r.x, to, from: r.from }; $('out').textContent = r.x; $('out').lang = to; $('xcopy').disabled = $('xhear').disabled = false; detected();
+    last = { x: r.x, text, to, from: from || r.from }; $('out').textContent = r.x; $('out').lang = to; $('xcopy').disabled = $('xhear').disabled = false; detected();
   }
   const detected = () => { $('xa').options[0].text = t('auto') + (last?.from && !$('xa').value ? ' · ' + nm(last.from) : ''); };
-  $('xgo').onclick = go; $('xin').oninput = count; $('xin').onpaste = () => setTimeout(() => { count(); go(); });
-  $('xa').addEventListener('change', () => { last = null; detected(); }); $('xb').addEventListener('change', () => { if (last) go(); });
+  const stale = () => { run++; last = null; $('xres').hidden = true; $('xgo').disabled = false; detected(); };
+  $('xgo').onclick = go; $('xin').oninput = () => { count(); if (last && $('xin').value.trim() !== last.text) stale(); }; $('xin').onpaste = () => setTimeout(() => { count(); go(); });
+  $('xa').addEventListener('change', stale); $('xb').addEventListener('change', () => { if (last) go(); });
   $('xclear').onclick = () => { run++; $('xin').value = ''; $('xres').hidden = true; $('xgo').disabled = false; last = null; warn('x'); count(); detected(); $('xin').focus(); };
-  $('xswap').onclick = () => { const from = $('xa').value || last?.from || (lang() === $('xb').value ? other : lang()), to = $('xb').value, x = last?.x; $('xa').value = to; $('xb').value = from; store.set('xa', to); store.set('xb', from); if (x) { $('xin').value = x; count(); go(); } else detected(); };
+  $('xswap').onclick = () => { const from = $('xa').value || last?.from || (lang() === $('xb').value ? other : lang()), to = $('xb').value, x = last?.x; $('xa').value = to; $('xb').value = from; store.set('xa', to); store.set('xb', from); if (x) { const was = last.text; $('xin').value = x; last = { x: was, text: x, from: to, to: from }; $('out').textContent = was; $('out').lang = from; count(); } detected(); };   // both texts are known: nothing to translate
   $('xcopy').onclick = e => last && copy(last.x, e.currentTarget); $('xhear').onclick = () => last && speak(last.x, last.to); $('xhear').hidden = !synth;
 
   function show(tab) {

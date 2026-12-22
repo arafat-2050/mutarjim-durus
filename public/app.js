@@ -18,7 +18,7 @@ function paint() {
   document.documentElement.lang = ui; document.documentElement.dir = ui === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
   all('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); $('type').placeholder = t('ph'); $('ui').value = ui; micPaint(); extra?.paint(); if (notice) msg(...notice); myList(); if (room) { head(); render(); }
 }
-for (const s of all('.langs')) for (const [k, v] of Object.entries(LANGS)) s.add(new Option(v[0] === v[1] ? v[0] : v[0] + ' · ' + v[1], k));
+for (const s of all('.langs')) for (const [k, v] of Object.entries(LANGS)) s.add(new Option(v[0], k));
 UI.forEach(k => $('ui').add(new Option(LANGS[k][0], k)));
 $('jlang').value = lang; $('src').value = store.get('src') || 'ar'; $('mode').value = hasBrowser() && store.get('mode') === 'browser' ? 'browser' : 'server'; $('modew').hidden = !hasBrowser();
 $('inst').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -88,8 +88,8 @@ function render() {
   for (const l of list) {
     let e = els.get(l.n);
     if (!e) { e = document.createElement('div'); e.className = 'ln'; const p = document.createElement('p'), s = document.createElement('small'); p.dir = s.dir = 'auto'; e.append(p, s); prev ? prev.after(e) : box.prepend(e); els.set(l.n, e); grew = true; }
-    const x = same ? l.text : l.x, soon = !x && l.n > top - 12 && !['quota', 'langsE', 'fail'].includes(notice?.[0]), main = x || (soon ? t('wait') : l.text), orig = !same && main !== l.text && (showOrig || host || soon) ? l.text : '';
-    const [p, s] = e.children; if (p.textContent !== main) { p.textContent = main; grew = true; } p.lang = x ? lang : soon ? ui : room.src; if (s.textContent !== orig) s.textContent = orig; s.lang = room.src; s.hidden = !orig; e.classList.toggle('wait', !x); prev = e;
+    const x = same ? l.text : l.x, soon = !x && l.n > top - 12 && !['quota', 'langsE', 'fail'].includes(notice?.[0]), main = x || (soon ? t('wait') : l.text), orig = !same && main !== l.text && (showOrig || host || soon) ? l.text : !same && !x && !soon ? t('untr') : '';
+    const [p, s] = e.children; if (p.textContent !== main) { p.textContent = main; grew = true; } p.lang = x ? lang : soon ? ui : room.src; if (s.textContent !== orig) s.textContent = orig; s.lang = orig === l.text ? room.src : ui; s.hidden = !orig; e.classList.toggle('wait', !x); prev = e;
   }
   if (grew) stick();
 }
@@ -117,7 +117,7 @@ $('mic').onclick = async () => {
   } catch (e) { micState = 'idle'; msg(e?.name === 'NotAllowedError' ? 'micNo' : 'nomic'); }
   micPaint();
 };
-let typeT; $('type').oninput = () => { clearTimeout(typeT); if ($('type').value.trim()) typeT = setTimeout(sendTyped, 3000); };
+let typeT; $('type').oninput = () => { clearTimeout(typeT); if ($('type').value.trim()) typeT = setTimeout(sendTyped, 5000); };
 $('type').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendTyped(); } };
 function sendTyped() { clearTimeout(typeT); const v = $('type').value; $('type').value = ''; say(v); }
 $('send').onclick = sendTyped;
@@ -141,6 +141,7 @@ $('fnew').onsubmit = async e => {
   e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('nerr').textContent = '';
   try {
     const title = $('title').value.trim(), src = $('src').value, r = await fetch('/api/new', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, src, pin: $('pin').value.trim() }) }), j = await r.json();
+    if (j.error === 'often') { $('nerr').textContent = t('often'); return; }
     if (j.error === 'pin') { $('pinw').hidden = false; $('nerr').textContent = t('pinE'); $('pin').focus(); return; }
     if (!j.code) throw j;
     store.set('mine', JSON.stringify([{ code: j.code, key: j.key, title }, ...mineList()].slice(0, 30))); $('title').value = ''; store.set('src', src); enter(j.code);

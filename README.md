@@ -16,6 +16,16 @@
 SPEAKER_CODE
 ```
 
+## التشغيل على حاسوبك
+
+```
+npm install
+npx wrangler login
+npm run dev
+```
+
+التفريغ والترجمة يعملان على حساب Cloudflare نفسه ويستهلكان الحد اليومي.
+
 ## الملفات
 
 - `src/worker.js` الخادم: القنوات، والتفريغ، والترجمة
