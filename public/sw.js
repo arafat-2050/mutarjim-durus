@@ -1,5 +1,5 @@
 // Opens the app fast and offline-safe; always prefers the newest files when online.
-const C = 'v1', F = ['/', '/app.js', '/text.js', '/langs.js', '/speech.js', '/mic.js', '/qrcode.js', '/font-arabic.woff2', '/font-latin.woff2'];
+const C = 'v2', F = ['/', '/app.js', '/daily.js', '/text.js', '/langs.js', '/speech.js', '/mic.js', '/qrcode.js', '/font-arabic.woff2', '/font-latin.woff2'];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {

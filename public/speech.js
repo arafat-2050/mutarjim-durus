@@ -9,7 +9,7 @@ export function toWav(x) {
 }
 // Cuts the stream at pauses: a clip ends after 0.6 s of quiet once it is 3 s long, or at 14 s.
 export class Cutter {
-  constructor(rate, onClip) { this.ratio = rate / RATE; this.onClip = onClip; this.floor = .004; this.pos = 0; this.tail = new Float32Array(0); this.reset(); }
+  constructor(rate, onClip, min = 3, quiet = .6) { this.min = min; this.hush = quiet; this.ratio = rate / RATE; this.onClip = onClip; this.floor = .004; this.pos = 0; this.tail = new Float32Array(0); this.reset(); }
   reset() { this.parts = []; this.len = 0; this.voiced = 0; this.quiet = 0; }
   push(raw) {
     const s = new Float32Array(this.tail.length + raw.length); s.set(this.tail); s.set(raw, this.tail.length);
@@ -21,7 +21,7 @@ export class Cutter {
     const talk = rms > Math.max(.006, this.floor * 2.5), sec = x.length / RATE;
     this.parts.push(x); this.len += sec; if (talk) { this.voiced += sec; this.quiet = 0; } else this.quiet += sec;
     if (!this.voiced && this.len > .5) { while (this.parts.length > 3) this.len -= this.parts.shift().length / RATE; }
-    else if ((this.len > 3 && this.quiet > .6) || this.len > 14) this.flush();
+    else if ((this.len > this.min && this.quiet > this.hush) || this.len > 14) this.flush();
     return rms;
   }
   flush() {
@@ -29,15 +29,15 @@ export class Cutter {
     this.reset();
   }
 }
-export async function serverMic({ onClip, onLevel, onEnd }) {
+export async function serverMic({ onClip, onLevel, onEnd, min, quiet, muted = () => false }) {
   const AC = self.AudioContext || self.webkitAudioContext, ctx = new AC();
   ctx.resume();                                        // inside the tap, as iPhone requires
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
   catch (e) { ctx.close(); throw e; }
   await ctx.audioWorklet.addModule('/mic.js');
-  const cut = new Cutter(ctx.sampleRate, onClip), src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, 'mic', { numberOfOutputs: 1 });
-  node.port.onmessage = e => onLevel(cut.push(e.data));
+  const cut = new Cutter(ctx.sampleRate, onClip, min, quiet), src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, 'mic', { numberOfOutputs: 1 });
+  node.port.onmessage = e => { if (muted()) { cut.reset(); onLevel(0); } else onLevel(cut.push(e.data)); };
   src.connect(node); node.connect(ctx.destination);
   let done = false;
   const stop = why => { if (done) return; done = true; node.port.onmessage = null; cut.flush(); stream.getTracks().forEach(t => t.stop()); ctx.close().catch(() => {}); onEnd(why); };

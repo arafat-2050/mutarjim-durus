@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مترجم الدروس المباشر</title>
+<title>المترجم المباشر</title>
 <meta name="description" content="يتكلم المتحدث بلغته، ويقرأ كل حاضر الكلام مترجمًا بلغته على هاتفه. بلا حساب.">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#0a7375"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مترجم الدروس">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#0a7375"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="المترجم">
 <style>
 @font-face{font-family:"Readex Pro";src:url(/font-arabic.woff2);font-weight:160 700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:"Readex Pro";src:url(/font-latin.woff2);font-weight:160 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
@@ -40,13 +40,36 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16p
 <main id="home">
  <div class="hero"><div>
   <div class="top"><select id="ui" aria-label="Language / اللغة"></select></div>
-  <h1 data-t="title">مترجم الدروس المباشر</h1>
+  <h1 data-t="title">المترجم المباشر</h1>
   <p data-t="sub">يتكلم الشيخ أو المدرّس بلغته، ويقرأ كل حاضر الكلام بلغته هو.</p>
-  <div class="fan" aria-hidden="true"><b lang="ar">السلام</b>
+  <nav class="tabs" id="tabs"><button data-tab="talk" data-t="tTalk">محادثة</button><button data-tab="text" data-t="tText">نص</button><button data-tab="lesson" data-t="tLesson">درس</button></nav>
+  <div class="fan" aria-hidden="true" data-view="lesson" hidden><b lang="ar">السلام</b>
    <svg viewBox="0 0 100 44" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".75"><path vector-effect="non-scaling-stroke" stroke-width="2" d="M50 2C50 26 10 18 10 42M50 2C50 26 30 18 30 42M50 2V42M50 2C50 26 70 18 70 42M50 2C50 26 90 18 90 42"/></svg>
    <div><span>Peace</span><span>Frieden</span><span>Мир</span><span>Paz</span><span>Barış</span></div></div>
  </div></div>
- <div class="cols">
+<style>
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px;background:#0003;border-radius:12px;padding:5px}.tabs button{background:none;color:#fff;font-size:17px}.tabs button[aria-pressed=true]{background:#fff;color:#0a5557;font-weight:600}
+.pane{max-width:1040px;margin:auto;padding:20px 16px 28px}.pair{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:end}.pair button{padding:0;display:grid;place-items:center}.pair svg{width:22px}
+.warn{color:var(--red);font-size:15px;min-height:0;margin-top:8px}
+#talk{padding-bottom:200px}#chat{min-height:30vh;margin-top:8px}.say{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.say p:nth-of-type(1){font-size:15px;color:var(--dim)}.say p:nth-of-type(2){font-size:23px;line-height:1.5;margin-block:2px 8px}.say button{padding:6px 14px;margin-inline-end:8px;min-height:44px;font-size:15px}
+.mics{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}.mics>div:last-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;width:100%;max-width:760px;margin:auto}
+.mics button{padding:8px 6px;line-height:1.25;min-height:62px;display:grid;justify-items:center;gap:3px;font-size:15px;overflow-wrap:anywhere}.mics svg{width:22px;height:22px}.mics #mB{background:var(--redbg);color:#fff;font-weight:600}.mics button.on,.mics #mB.on{background:var(--ink);color:var(--bg)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px}.opt label{display:flex;align-items:center;gap:9px;min-height:44px}.opt input{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--tile)}.opt button{min-height:44px;padding:6px 14px}
+#text textarea{height:190px;resize:vertical;margin-block:14px 6px;font-size:18px}#out{font-size:20px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:12px;padding:16px;margin-block:16px 10px}#cnt{margin-inline-start:auto}
+@media(min-width:800px){#text .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}#out{margin-top:14px;min-height:190px}}
+</style>
+ <section class="pane" id="talk" data-view="talk" hidden>
+  <div class="pair"><label><span data-t="me"></span><select id="ta" class="langs"></select></label><button id="tswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button><label><span data-t="other"></span><select id="tb" class="langs"></select></label></div>
+  <div class="opt"><label><input type="checkbox" id="tauto"><span data-t="autoS"></span></label><button id="tclear" data-t="clear" hidden></button></div>
+  <p class="warn" id="terr" role="alert"></p><div id="chat" aria-live="polite"></div>
+  <div class="mics"><div id="tlevel" class="lv" hidden><i></i></div><div><button id="mA"></button><button id="mB"></button><button id="mC"></button></div></div>
+ </section>
+ <section class="pane" id="text" data-view="text" hidden>
+  <div class="pair"><label><span data-t="from"></span><select id="xa" class="langs"></select></label><button id="xswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button><label><span data-t="to"></span><select id="xb" class="langs"></select></label></div>
+  <div class="two"><div><textarea id="xin" dir="auto" maxlength="20000"></textarea><div class="row"><button class="main" id="xgo" data-t="go"></button><button id="xclear" data-t="clear"></button><span class="note" dir="ltr" id="cnt"></span></div><p class="warn" id="xerr" role="alert"></p></div>
+  <div id="xres" hidden><div id="out" dir="auto" aria-live="polite"></div><div class="row"><button id="xcopy" data-t="copyB"></button><button id="xhear" data-t="hear"></button></div></div></div>
+ </section>
+ <div class="cols" data-view="lesson" hidden>
   <form id="fjoin"><h2 data-t="join">الانضمام إلى درس</h2>
    <label><span data-t="codeL">ألصق الكود أو الرابط</span><input id="code" autocomplete="off" placeholder="000000"></label>
    <label><span data-t="myLang">أقرأ بلغة</span><select id="jlang" class="langs"></select></label>
@@ -57,8 +80,8 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16p
    <label id="pinw" hidden><span data-t="pinL"></span><input id="pin" autocomplete="off"></label>
    <button class="main" data-t="open">إنشاء القناة</button><p class="err" id="nerr" role="alert"></p></form>
  </div>
- <section class="mine" id="mine" hidden><h2 data-t="mine">دروسي</h2><ul id="mlist"></ul></section>
- <footer class="mine note"><p id="inst" data-t="inst"></p><p data-t="priv"></p></footer>
+ <div data-view="lesson" hidden><section class="mine" id="mine" hidden><h2 data-t="mine">دروسي</h2><ul id="mlist"></ul></section></div>
+ <footer data-view="text lesson" hidden class="mine note"><p id="inst" data-t="inst"></p><p data-t="priv"></p></footer>
 </main>
 
 <style>
@@ -81,7 +104,7 @@ label{display:grid;gap:5px;font-size:14px;color:var(--dim)}label>*{font-size:16p
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;width:min(94vw,440px);max-height:92%}dialog::backdrop{background:#04191bcc}
 dialog>div{display:grid;gap:14px}#big{font-size:46px;font-weight:700;letter-spacing:.1em;text-align:center;direction:ltr;line-height:1.2}
 #qr{background:#fff;padding:4px;margin:auto;border-radius:10px;width:224px;height:224px}#qr svg{width:100%;height:100%;display:block}
-#lk{direction:ltr;font-size:14px}#level{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}#level i{display:block;height:100%;width:0;background:var(--redbg)}
+#lk{direction:ltr;font-size:14px}#level,.lv{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}#level i,.lv i{display:block;height:100%;width:0;background:var(--redbg)}
 </style>
 <main id="room" hidden>
  <div class="bar"><button id="back" data-t="back">خروج</button><div><strong id="rt"></strong><small id="rs"></small></div><button id="share" data-t="invite">دعوة</button></div>

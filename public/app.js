@@ -1,5 +1,6 @@
 import { LANGS } from './langs.js';
 import { T } from './text.js';
+import { daily } from './daily.js';
 import { serverMic, browserMic, hasBrowser } from './speech.js';
 
 const UI = ['ar', 'en', 'de', 'ru', 'es'], $ = i => document.getElementById(i), all = s => document.querySelectorAll(s);
@@ -9,12 +10,13 @@ let ui = store.get('ui') || wish.find(l => UI.includes(l)) || 'ar', lang = store
 if (!LANGS[lang]) lang = 'ar';
 const t = k => T[k][UI.indexOf(ui)] || T[k][1];
 const mineList = () => { try { return JSON.parse(store.get('mine')) || []; } catch { return []; } };
+let extra = null;
 let code = null, key = null, host = false, room = null, ws = null, tries = 0, timer, beat, lines = new Map(), els = new Map(), showOrig = false, zoom = +store.get('zoom') || 1;
 let mic = null, micState = 'idle', outbox = [], clips = [], buf = '', bufT, lock = null, notice = null;
 
 function paint() {
   document.documentElement.lang = ui; document.documentElement.dir = ui === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
-  all('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); $('type').placeholder = t('ph'); $('ui').value = ui; micPaint(); if (notice) msg(...notice); myList(); if (room) { head(); render(); }
+  all('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); $('type').placeholder = t('ph'); $('ui').value = ui; micPaint(); extra?.paint(); if (notice) msg(...notice); myList(); if (room) { head(); render(); }
 }
 for (const s of all('.langs')) for (const [k, v] of Object.entries(LANGS)) s.add(new Option(v[0] === v[1] ? v[0] : v[0] + ' · ' + v[1], k));
 UI.forEach(k => $('ui').add(new Option(LANGS[k][0], k)));
@@ -30,6 +32,7 @@ function parse(s) { s = s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).repla
 
 // ---------- connection ----------
 function enter(c) {
+  extra.stop(); extra.show('lesson');
   leave(true); code = c; key = mineList().find(m => m.code === c)?.key || null; $('jerr').textContent = '…'; connect();
 }
 function connect() {
@@ -150,5 +153,5 @@ function myList() {
 }
 function fromHash() { const c = parse(location.hash); if (c && c !== code) { if (room) leave(); location.hash = c; $('code').value = c; if (store.get('lang') || mineList().some(m => m.code === c)) enter(c); else $('fjoin').scrollIntoView(); } else if (!c && room) leave(); }
 addEventListener('hashchange', fromHash);
-paint(); fromHash();
+extra = daily({ t, LANGS, store, lang: () => lang }); paint(); extra.show(parse(location.hash) ? 'lesson' : store.get('tab') || 'talk'); fromHash();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
