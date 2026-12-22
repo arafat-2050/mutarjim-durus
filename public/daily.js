@@ -1,8 +1,8 @@
 // Everyday use: a two-way spoken conversation, and pasted or typed text.
 import { serverMic } from './speech.js';
-const $ = i => document.getElementById(i), MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg><span></span>';
+const $ = i => document.getElementById(i), icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`, MIC = `<em>${icon('mic')}</em><span></span>`;
 
-export function daily({ t, LANGS, store, lang }) {
+export function daily({ t, LANGS, store, done, lang }) {
   const pick = (id, key, def) => { const v = store.get(key); $(id).value = v !== null && (LANGS[v] || v === '') ? v : def; $(id).addEventListener('change', () => store.set(key, $(id).value)); };
   let names; const nm = l => { try { const n = names?.of(l); return n && n !== l ? n : LANGS[l][0]; } catch { return LANGS[l][0]; } };
   function paintNames() { try { names = new Intl.DisplayNames([document.documentElement.lang], { type: 'language' }); } catch {} for (const i of ['ta', 'tb', 'xa', 'xb', 'src']) for (const o of $(i).options) if (o.value) o.text = nm(o.value); }
@@ -19,12 +19,12 @@ export function daily({ t, LANGS, store, lang }) {
   const synth = self.speechSynthesis; let ready = false;
   function unlock() { if (synth && !ready) { ready = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } }   // iPhone wants the first one inside a tap
   function speak(text, l) { if (!synth) return; ready = true; synth.cancel(); const u = new SpeechSynthesisUtterance(text), v = synth.getVoices().find(v => v.lang.toLowerCase().startsWith(l)); u.lang = v?.lang || l; if (v) u.voice = v; synth.speak(u); }
-  async function copy(s, b) { try { await navigator.clipboard.writeText(s); b.textContent = t('copied'); setTimeout(() => b.textContent = t('copyB'), 1400); } catch {} }
+  async function copy(s, b) { try { await navigator.clipboard.writeText(s); done(b); } catch {} }
   async function post(url, body) { const r = await fetch(url, { method: 'POST', body, headers: typeof body === 'string' ? { 'content-type': 'application/json' } : { 'content-type': 'audio/wav' } }); return r.json().catch(() => ({ error: 'fail' })); }
 
   // ---------- conversation ----------
   function paintMics() {
-    [['mA', 'a', nm($('ta').value)], ['mB', 'auto', t('both')], ['mC', 'b', nm($('tb').value)]].forEach(([id, s, name]) => { const on = side === s; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); $(id).lastElementChild.textContent = on ? t('stopB') : name; });
+    [['mA', 'a', nm($('ta').value)], ['mB', 'auto', t('both')], ['mC', 'b', nm($('tb').value)]].forEach(([id, s, name]) => { const on = side === s; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); $(id).querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-mic'); $(id).lastElementChild.textContent = on ? t('stopB') : name; });
     $('tlevel').hidden = !side; $('tclear').hidden = !$('chat').querySelector('.say'); empty();
   }
   function empty() { let e = $('chat').querySelector('.empty'); if ($('chat').querySelector('.say')) { e?.remove(); return; } if (!e) { e = document.createElement('p'); e.className = 'empty'; $('chat').append(e); } e.textContent = t(side ? 'hearing' : 'talkE'); }
@@ -47,7 +47,9 @@ export function daily({ t, LANGS, store, lang }) {
     if (!r.text) { box.remove(); return paintMics(); }
     warn('t'); p.textContent = r.text; if (!r.x) { x.textContent = t('fail'); return; }
     const to = r.from === a ? b : a; x.textContent = r.x; p.lang = r.from; x.lang = to;
-    const c = document.createElement('button'), h = document.createElement('button'); c.dataset.t = 'copyB'; c.textContent = t('copyB'); c.onclick = () => copy(r.x, c); h.dataset.t = 'hear'; h.textContent = t('hear'); h.onclick = () => speak(r.x, to); h.hidden = !synth; box.append(h, c);
+    box.classList.add(r.from === a ? 'a' : 'b');
+    const row = document.createElement('div'), mk = (n, k, fn) => { const e = document.createElement('button'); e.className = 'ib'; e.innerHTML = icon(n); e.dataset.a = k; e.ariaLabel = t(k); e.onclick = () => fn(e); row.append(e); };
+    row.className = 'row'; if (synth) mk('hear', 'hear', () => speak(r.x, to)); mk('copy', 'copyB', e => copy(r.x, e)); box.append(row);
     down(); if ($('tauto').checked && box.isConnected) speak(r.x, to);
   }
   const down = () => { if (shown === 'talk') $('chat').lastElementChild?.scrollIntoView({ block: 'center' }); };
@@ -83,5 +85,5 @@ export function daily({ t, LANGS, store, lang }) {
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   }
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { store.set('tab', b.dataset.tab); show(b.dataset.tab); scrollTo(0, 0); });
-  return { show, stop: () => side && stop(), paint() { paintNames(); $('xin').placeholder = t('textP'); $('tswap').ariaLabel = $('xswap').ariaLabel = t('swap'); detected(); paintMics(); for (const w of ['t', 'x']) warn(w, wrong[w]); } };
+  return { show, stop: () => side && stop(), paint() { paintNames(); $('xin').placeholder = t('textP'); detected(); paintMics(); for (const w of ['t', 'x']) warn(w, wrong[w]); } };
 }

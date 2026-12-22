@@ -16,7 +16,7 @@ let mic = null, micState = 'idle', outbox = [], clips = [], buf = '', bufT, lock
 
 function paint() {
   document.documentElement.lang = ui; document.documentElement.dir = ui === 'ar' ? 'rtl' : 'ltr'; document.title = t('title');
-  all('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); $('type').placeholder = t('ph'); $('ui').value = ui; micPaint(); extra?.paint(); if (notice) msg(...notice); myList(); if (room) { head(); render(); }
+  all('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); all('[data-a]').forEach(e => e.ariaLabel = e.title = t(e.dataset.a)); $('type').placeholder = t('ph'); $('ui').value = ui; micPaint(); extra?.paint(); if (notice) msg(...notice); myList(); if (room) { head(); render(); }
 }
 for (const s of all('.langs')) for (const [k, v] of Object.entries(LANGS)) s.add(new Option(v[0], k));
 UI.forEach(k => $('ui').add(new Option(LANGS[k][0], k)));
@@ -26,7 +26,11 @@ const setZoom = z => { zoom = Math.min(2.2, Math.max(.7, z)); store.set('zoom', 
 
 function msg(k, btn, fn) { notice = k ? [k, btn, fn] : null; const m = $('msg'), b = m.lastElementChild; m.hidden = !k; m.firstElementChild.textContent = k ? t(k) : ''; b.hidden = !btn; b.textContent = btn ? t(btn) : ''; b.onclick = fn || null; }
 function ask(q, fn) { $('askT').textContent = t(q); $('askY').onclick = () => { $('dask').close(); fn(); }; $('dask').showModal(); }
-async function clip(s, b) { try { await navigator.clipboard.writeText(s); b.textContent = t('copied'); setTimeout(() => b.textContent = t(b.dataset.t), 1400); } catch { $('lk').select(); } }
+function done(b) {                                      // shows a tick on icon buttons, "Copied" on worded ones
+  if (b.dataset.t) { b.textContent = t('copied'); setTimeout(() => b.textContent = t(b.dataset.t), 1400); return; }
+  const u = b.querySelector('use'); b.classList.add('ok'); u.setAttribute('href', '#i-ok'); setTimeout(() => { b.classList.remove('ok'); u.setAttribute('href', '#i-copy'); }, 1400);
+}
+async function clip(s, b) { try { await navigator.clipboard.writeText(s); done(b); } catch { $('lk').select(); } }
 const link = () => location.origin + '/#' + code;
 function parse(s) { s = s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776); const h = s.match(/#(\d{6})(?!\d)/); if (h) return h[1]; s = s.replace(/[\s-]/g, ''); return /^\d{6}$/.test(s) ? s : null; }
 
@@ -100,7 +104,7 @@ function flush() { clearTimeout(bufT); const s = buf; buf = ''; if (s.trim()) { 
 function heard(s) { buf = (buf + ' ' + s).trim(); clearTimeout(bufT); if (buf.length > 170 || (buf.length > 45 && /[.!?؟。…]$/.test(buf))) flush(); else bufT = setTimeout(flush, 2200); }
 let liveT = 0, liveQ;
 function live(s) { $('live').textContent = s; stick(); clearTimeout(liveQ); const go = () => { liveT = Date.now(); send({ t: 'live', text: s.slice(-500) }); }, w = 700 - (Date.now() - liveT); if (w <= 0) go(); else liveQ = setTimeout(go, w); }
-function micPaint() { $('mic').lastElementChild.textContent = t(micState === 'on' ? 'micOff' : micState === 'idle' ? 'micOn' : 'micW'); $('mic').classList.toggle('on', micState === 'on'); $('level').hidden = micState !== 'on' || !mic?.level; }
+function micPaint() { $('mic').lastElementChild.textContent = t(micState === 'on' ? 'micOff' : micState === 'idle' ? 'micOn' : 'micW'); $('mic').classList.toggle('on', micState === 'on'); $('mic').querySelector('use').setAttribute('href', micState === 'on' ? '#i-stop' : '#i-mic'); $('level').hidden = micState !== 'on' || !mic?.level; }
 function stopMic() { mic?.stop(); mic = null; micState = 'idle'; micPaint(); }
 function ended(why) { mic = null; micState = 'idle'; micPaint(); flush(); live(''); if (why) msg(why === 'not-allowed' ? 'micNo' : 'micStop'); }
 $('mic').onclick = async () => {
@@ -154,5 +158,5 @@ function myList() {
 }
 function fromHash() { const c = parse(location.hash); if (c && c !== code) { if (room) leave(); location.hash = c; $('code').value = c; if (store.get('lang') || mineList().some(m => m.code === c)) enter(c); else $('fjoin').scrollIntoView(); } else if (!c && room) leave(); }
 addEventListener('hashchange', fromHash);
-extra = daily({ t, LANGS, store, lang: () => lang }); paint(); extra.show(parse(location.hash) ? 'lesson' : store.get('tab') || 'talk'); fromHash();
+extra = daily({ t, LANGS, store, done, lang: () => lang }); paint(); extra.show(parse(location.hash) ? 'lesson' : store.get('tab') || 'talk'); fromHash();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
